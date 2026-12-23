@@ -1,0 +1,6 @@
+{"session":"s1","turn":"r4","clock":"client","kind":"user_end","ms":100}
+{"session":"s1","turn":"r4","clock":"client","kind":"first_chunk","ms":260}
+{"session":"s1","turn":"r4","clock":"client","kind":"play_start","ms":500}
+{"session":"s1","turn":"r4","clock":"client","kind":"interrupt","ms":900}
+{"session":"s1","turn":"r4","clock":"client","kind":"cancel","ms":940}
+{"session":"s1","turn":"r4","clock":"client","kind":"play_stop","ms":1150}

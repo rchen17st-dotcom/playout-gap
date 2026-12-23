@@ -1,0 +1,40 @@
+// Generated file, DON'T EDIT IT
+package "rchen17st-dotcom/playout_gap/inspector"
+
+import {
+  "moonbitlang/core/json",
+  "rchen17st-dotcom/playout_gap",
+}
+
+// Values
+pub fn inspect_trace(String) -> String
+
+pub fn read(String) -> Report
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Marker {
+  kind : String
+  ms : Int32
+  line : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Problem {
+  line : Int32
+  message : String
+}
+
+#derive(@json.ToJson)
+pub struct Report {
+  ok : Bool
+  measurement : @playout_gap.Measurement?
+  markers : Array[Marker]
+  failure : Problem?
+}
+
+// Type aliases
+
+// Traits

@@ -19,6 +19,18 @@ moon run cmd/demo
 
 The first result includes `response_ms: 400` and `tail_ms: 250`. The second omits the stop event. It reports `missing_play_stop` and omits both `tail_ms` and `drain_ms`. For events you already have in memory, call `measure(Array[Event])`. The batch parser, summaries and regression checks below are proposed work.
 
+## Inspect one reply from a file
+
+With Node.js 20 or newer, use the compiled MoonBit reader on [these six lines](examples/reply.jsonl).
+
+```sh
+moon build --target js --release
+node bin/turn.mjs < examples/reply.jsonl
+node --test test/turn.test.mjs
+```
+
+The command reads up to 64 KiB of UTF-8 on standard input. It prints a [report](inspector/README.mbt.md) with timestamps and source lines. A valid partial trace exits 0 with explicit findings. Invalid input exits 2 with a short diagnostic on standard error and no partial report. Keep only opaque identifiers, a marker and a timestamp in each [event](codec/README.mbt.md). No dependencies to install and no network requests.
+
 ## Follow a reply while it is playing
 
 Use `Recorder::new()` once per response in a serialized callback or event loop. Call `push` whenever a marker arrives. At most six timestamps are kept, even if transport retries repeat an event thousands of times. The first event binds the recorder to one session, turn and clock. After any failed push, discard it. Catching an error cannot make the remaining prefix look valid.
