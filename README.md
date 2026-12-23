@@ -17,7 +17,22 @@ moon test
 moon run cmd/demo
 ```
 
-The first result includes `response_ms: 400` and `tail_ms: 250`. The second omits the stop event. It reports `missing_play_stop` and omits both `tail_ms` and `drain_ms`. The pilot exposes `measure(Array[Event])` for a single turn. The batch parser, summaries and regression checks below are proposed work.
+The first result includes `response_ms: 400` and `tail_ms: 250`. The second omits the stop event. It reports `missing_play_stop` and omits both `tail_ms` and `drain_ms`. For events you already have in memory, call `measure(Array[Event])`. The batch parser, summaries and regression checks below are proposed work.
+
+## Follow a reply while it is playing
+
+Use `Recorder::new()` once per response in a serialized callback or event loop. Call `push` whenever a marker arrives. At most six timestamps are kept, even if transport retries repeat an event thousands of times. The first event binds the recorder to one session, turn and clock. After any failed push, discard it. Catching an error cannot make the remaining prefix look valid.
+
+```mbt
+let recorder = @gap.Recorder::new()
+for event in observations {
+  recorder.push(event)
+  let current = recorder.snapshot()
+  println(ToJson::to_json(current).stringify())
+}
+```
+
+Import the package as `@gap` and call from a function that can raise `Failure`. Snapshots stand on their own. A missing stop today can become a measured tail in a later snapshot, and a delayed interruption marker can invalidate the interpretation of an earlier response. Keep the latest valid snapshot when the trace is complete.
 
 ## What the timestamps mean
 

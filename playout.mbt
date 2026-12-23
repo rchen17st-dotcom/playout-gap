@@ -60,24 +60,66 @@ fn valid_kind(kind : String) -> Bool {
 /// Inspect the first render boundary and final stop for one response.
 /// Accept packets in any order. A conflicting observation is ambiguous.
 pub fn measure(events : Array[Event]) -> Measurement raise Failure {
-  guard events.get(0) is Some(first) else { fail("empty turn") }
-  let times : Map[String, Int32] = Map([])
-  let mut duplicates = 0
-  for e in events {
+  let recorder = Recorder::new()
+  for event in events {
+    recorder.push(event)
+  }
+  recorder.snapshot()
+}
+
+///|
+/// One live response with at most six distinct markers. Use a fresh recorder
+/// for each new (session, turn). Discard this instance after any push failure.
+struct Recorder {
+  mut first : Event?
+  times : Map[String, Int32]
+  mut duplicates : Int32
+  mut rejected : Bool
+}
+
+///|
+/// Start empty. A snapshot needs at least one event.
+pub fn Recorder::new() -> Recorder {
+  { first: None, times: Map([]), duplicates: 0, rejected: false, }
+}
+
+///|
+/// Append one observation. Repeats count once more in the duplicate counter.
+/// A contradictory event invalidates the entire response, even if caught.
+pub fn Recorder::push(self : Recorder, e : Event) -> Unit raise Failure {
+  guard !self.rejected else { fail("invalid turn") }
+  // Latch on entry so every failure path prevents use of a misleading prefix.
+  self.rejected = true
+  guard !e.session.is_empty() && !e.turn.is_empty() && !e.clock.is_empty() else {
+    fail("empty identifier")
+  }
+  guard valid_kind(e.kind) && e.ms >= 0 else { fail("invalid event") }
+  if self.first is Some(first) {
     guard e.session == first.session && e.turn == first.turn else {
       fail("mixed response keys")
     }
     guard e.clock == first.clock else { fail("incomparable clocks") }
-    guard !e.session.is_empty() && !e.turn.is_empty() && !e.clock.is_empty() else {
-      fail("empty identifier")
+  } else {
+    self.first = Some(e)
+  }
+  match self.times.get(e.kind) {
+    Some(t) if t == e.ms => {
+      guard self.duplicates < 2147483647 else {
+        fail("too many duplicate events")
+      }
+      self.duplicates += 1
     }
-    guard valid_kind(e.kind) && e.ms >= 0 else { fail("invalid event") }
-    match times.get(e.kind) {
-      Some(t) if t == e.ms => duplicates = duplicates + 1
-      Some(_) => fail("conflicting observations")
-      None => times[e.kind] = e.ms
+    Some(_) => fail("conflicting observations")
+    None => {
+      self.times[e.kind] = e.ms
+      check_order(self.times)
     }
   }
+  self.rejected = false
+}
+
+///|
+fn check_order(times : Map[String, Int32]) -> Unit raise Failure {
   // Check causal ordering even when an intermediate event was not recorded.
   let chain = ["user_end", "first_chunk", "play_start", "play_stop"]
   let mut last = -1
@@ -93,6 +135,15 @@ pub fn measure(events : Array[Event]) -> Measurement raise Failure {
     !is_after(times, "interrupt", "play_stop") else {
     fail("inconsistent interruption timing")
   }
+}
+
+///|
+/// Measure the available evidence without sealing the turn. The result owns
+/// its findings. Later pushes cannot change an earlier snapshot.
+pub fn Recorder::snapshot(self : Recorder) -> Measurement raise Failure {
+  guard !self.rejected else { fail("invalid turn") }
+  guard self.first is Some(first) else { fail("empty turn") }
+  let times = self.times
   let issues : Array[String] = []
   for kind in ["user_end", "first_chunk", "play_start", "play_stop"] {
     if !times.contains(kind) {
@@ -143,7 +194,7 @@ pub fn measure(events : Array[Event]) -> Measurement raise Failure {
     } else {
       None
     },
-    duplicates,
+    duplicates: self.duplicates,
     findings: issues,
   }
 }

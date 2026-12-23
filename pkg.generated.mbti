@@ -35,6 +35,11 @@ pub(all) struct Measurement {
   findings : Array[String]
 }
 
+type Recorder
+pub fn Recorder::new() -> Self
+pub fn Recorder::push(Self, Event) -> Unit raise Failure
+pub fn Recorder::snapshot(Self) -> Measurement raise Failure
+
 // Type aliases
 
 // Traits
