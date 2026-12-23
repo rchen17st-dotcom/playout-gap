@@ -14,7 +14,7 @@ This is a new implementation. A search of Mooncakes and GitHub found audio codec
 
 ## Starting point and proposed work
 
-The initial prototype measures a single turn in memory, with a runnable example and five tests. The proposed work for the event is a multi-turn reader, strict validation, traceable batch statistics, a command-line regression check, an independent reference comparison and reproducible examples. New work will be identifiable from the initial pilot. The project uses AI assistance and documents what was checked and what remains unknown.
+The initial prototype measures a single turn in memory, with a runnable example and six tests. The proposed work for the event is a multi-turn reader, strict validation, traceable batch statistics, a command-line regression check, an independent reference comparison and reproducible examples. New work will be identifiable from the initial pilot. The project uses AI assistance and documents what was checked and what remains unknown.
 
 ## Evidence for review
 

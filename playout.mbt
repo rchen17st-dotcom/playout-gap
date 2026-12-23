@@ -119,7 +119,7 @@ pub fn measure(events : Array[Event]) -> Measurement raise Failure {
   }
   let ordinary = !late_start && !preplay
   // A stop boundary does not establish that playback was active earlier.
-  let active = times.contains("play_start") && ordinary
+  let started = times.contains("play_start")
   {
     session: first.session,
     turn: first.turn,
@@ -132,12 +132,13 @@ pub fn measure(events : Array[Event]) -> Measurement raise Failure {
       None
     },
     to_cancel_ms: interval(times, "interrupt", "cancel"),
-    drain_ms: if active {
+    // An early interruption may still lead to a cancellation during playback.
+    drain_ms: if started && !late_start {
       interval(times, "cancel", "play_stop")
     } else {
       None
     },
-    tail_ms: if active {
+    tail_ms: if started && !preplay {
       interval(times, "interrupt", "play_stop")
     } else {
       None

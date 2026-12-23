@@ -1,6 +1,6 @@
 # Playout Gap
 
-When a voice assistant stops sending audio, its playback buffer can keep talking. This MoonBit project measures that gap from small, local event traces. It needs no microphone, transcripts, audio files, server or API key.
+A voice assistant can keep playing buffered audio after a client requests cancellation. This MoonBit library measures how long the client renderer takes to stop. It needs no microphone, transcripts, audio files, server or API key.
 
 ## A reproducible question
 
@@ -18,6 +18,21 @@ moon run cmd/demo
 ```
 
 The first result includes `response_ms: 400` and `tail_ms: 250`. The second omits the stop event. It reports `missing_play_stop` and omits both `tail_ms` and `drain_ms`. The pilot exposes `measure(Array[Event])` for a single turn. The batch parser, summaries and regression checks below are proposed work.
+
+## What the timestamps mean
+
+Each response uses a single session, turn and client clock. Use whole milliseconds from a common local origin in the range 0 to 2,147,483,647. Subtract an origin before exporting long-running clock values. Choose opaque identifiers and avoid contact details.
+
+| Marker | Observed boundary |
+|---|---|
+| `user_end` | The client marks the end of the user turn that triggered this response. |
+| `first_chunk` | The first audio data for this response reaches the client. |
+| `play_start` | The renderer begins the first output buffer for this response. |
+| `interrupt` | The client detects new speech interrupting this response. |
+| `cancel` | The client requests a stop. This says nothing about when the server stopped sending data. |
+| `play_stop` | The renderer stops the last output buffer for this response. |
+
+The first chunk and rendering interval can be observed separately. An interruption before playback excludes the ordinary response and interruption tail. A subsequent cancellation during playback can still yield a measured drain. An earlier cancellation followed by a late playback start is flagged separately. A cancellation after playback stops cannot produce a drain. Equal timestamps at millisecond resolution count as simultaneous. Missing evidence yields an absent metric.
 
 ## Proposed scope
 

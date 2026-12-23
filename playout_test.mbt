@@ -77,3 +77,19 @@ test "an impossible interval and conflicting timestamps are rejected" {
     assert_true(m is None)
   }
 }
+
+///|
+test "cancel can arrive during playback after an earlier interruption" {
+  let m = @playout_gap.measure([
+    row("user_end", 10),
+    row("first_chunk", 75),
+    row("interrupt", 90),
+    row("play_start", 120),
+    row("cancel", 150),
+    row("play_stop", 240),
+  ])
+  assert_true(m.findings.contains("interrupt_before_play"))
+  assert_true(m.response_ms is None && m.tail_ms is None)
+  assert_true(m.to_cancel_ms == Some(60))
+  assert_true(m.drain_ms == Some(90))
+}
