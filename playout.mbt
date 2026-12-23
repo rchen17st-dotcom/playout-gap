@@ -87,29 +87,29 @@ pub fn Recorder::new() -> Recorder {
 /// Append one observation. Repeats count once more in the duplicate counter.
 /// A contradictory event invalidates the entire response, even if caught.
 pub fn Recorder::push(self : Recorder, e : Event) -> Unit raise Failure {
-  guard !self.rejected else { fail("invalid turn") }
+  guard !self.rejected else { raise Failure("invalid turn") }
   // Latch on entry so every failure path prevents use of a misleading prefix.
   self.rejected = true
   guard !e.session.is_empty() && !e.turn.is_empty() && !e.clock.is_empty() else {
-    fail("empty identifier")
+    raise Failure("empty identifier")
   }
-  guard valid_kind(e.kind) && e.ms >= 0 else { fail("invalid event") }
+  guard valid_kind(e.kind) && e.ms >= 0 else { raise Failure("invalid event") }
   if self.first is Some(first) {
     guard e.session == first.session && e.turn == first.turn else {
-      fail("mixed response keys")
+      raise Failure("mixed response keys")
     }
-    guard e.clock == first.clock else { fail("incomparable clocks") }
+    guard e.clock == first.clock else { raise Failure("incomparable clocks") }
   } else {
     self.first = Some(e)
   }
   match self.times.get(e.kind) {
     Some(t) if t == e.ms => {
       guard self.duplicates < 2147483647 else {
-        fail("too many duplicate events")
+        raise Failure("too many duplicate events")
       }
       self.duplicates += 1
     }
-    Some(_) => fail("conflicting observations")
+    Some(_) => raise Failure("conflicting observations")
     None => {
       self.times[e.kind] = e.ms
       check_order(self.times)
@@ -125,7 +125,7 @@ fn check_order(times : Map[String, Int32]) -> Unit raise Failure {
   let mut last = -1
   for kind in chain {
     if times.get(kind) is Some(t) {
-      guard t >= last else { fail("inconsistent playback timing") }
+      guard t >= last else { raise Failure("inconsistent playback timing") }
       last = t
     }
   }
@@ -133,7 +133,7 @@ fn check_order(times : Map[String, Int32]) -> Unit raise Failure {
     !is_after(times, "user_end", "cancel") &&
     !is_after(times, "interrupt", "cancel") &&
     !is_after(times, "interrupt", "play_stop") else {
-    fail("inconsistent interruption timing")
+    raise Failure("inconsistent interruption timing")
   }
 }
 
@@ -141,8 +141,8 @@ fn check_order(times : Map[String, Int32]) -> Unit raise Failure {
 /// Measure the available evidence without sealing the turn. The result owns
 /// its findings. Later pushes cannot change an earlier snapshot.
 pub fn Recorder::snapshot(self : Recorder) -> Measurement raise Failure {
-  guard !self.rejected else { fail("invalid turn") }
-  guard self.first is Some(first) else { fail("empty turn") }
+  guard !self.rejected else { raise Failure("invalid turn") }
+  guard self.first is Some(first) else { raise Failure("empty turn") }
   let times = self.times
   let issues : Array[String] = []
   for kind in ["user_end", "first_chunk", "play_start", "play_stop"] {

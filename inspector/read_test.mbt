@@ -42,6 +42,8 @@ test "reject an invalid line or mixed response without leaking the valid prefix"
     let output = @inspector.inspect_trace(text)
     assert_false(output.contains("PRIVATE"))
     assert_false(output.contains("demo"))
+    assert_false(output.contains(".mbt"))
+    assert_false(output.contains("FAILED"))
   }
 }
 

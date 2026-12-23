@@ -134,11 +134,11 @@ function render(report, kind) {
 function select(id) {
   for (const btn of el('choices').children) btn.setAttribute('aria-pressed',String(id === btn.dataset.sample));
 }
-function inspect(text, name, id) {
+function inspect(text, name, id, imported = false) {
   version++;
   select(id);
   idle('');
-  el('input').value = text;
+  if (!imported) el('input').value = text;
   if (new TextEncoder().encode(text).length > 65536) {
     idle('The trace exceeds 64 KiB. Keep only one reply.');
     return;
@@ -147,10 +147,12 @@ function inspect(text, name, id) {
     const report = JSON.parse(inspectTrace(text));
     if (!report.ok) {
       const {line,message} = report.failure;
-      idle((line ? 'Line ' + line + ' — ' : '') + message + '. Edit the trace and inspect it again.');
+      const remedy = imported ? 'Correct the source file and open it again.' : 'Edit the trace and inspect it again.';
+      idle((line ? 'Line ' + line + ' — ' : '') + message + '. ' + remedy);
       return;
     }
     render(report, name);
+    if (imported) el('input').value = text;
   } catch {
     idle('The trace could not be processed. Check its format and try again.');
   }
@@ -180,6 +182,7 @@ el('file').addEventListener('change', async e => {
   if (!file) return;
   e.target.value = '';
   const current = ++version;
+  editor(false);
   select('');
   el('input').value = '';
   idle('');
@@ -188,8 +191,7 @@ el('file').addEventListener('change', async e => {
     const buffer = await file.arrayBuffer();
     if (current !== version) return;
     const text = new TextDecoder('utf-8',{ fatal:true, ignoreBOM:true }).decode(buffer);
-    inspect(text,'Local trace');
-    editor(!active);
+    inspect(text,'Local trace',undefined,true);
   } catch {
     if (current === version) idle('Could not read a UTF-8 event file.');
   }

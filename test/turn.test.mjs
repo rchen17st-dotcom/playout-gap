@@ -37,7 +37,7 @@ test('bad data returns no report or input fragments', () => {
     assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /^Line 7/);
-    assert.doesNotMatch(result.stderr, /PRIVATE|s1|888|first_chunk/);
+    assert.doesNotMatch(result.stderr, /PRIVATE|s1|888|first_chunk|FAILED|\.mbt|playout_gap/);
   }
 });
 test('invalid bytes and oversized input stay out of the report', () => {
