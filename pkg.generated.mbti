@@ -1,0 +1,40 @@
+// Generated file, DON'T EDIT IT
+package "rchen17st-dotcom/playout_gap"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn measure(Array[Event]) -> Measurement raise Failure
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Event {
+  session : String
+  turn : String
+  clock : String
+  kind : String
+  ms : Int32
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Measurement {
+  session : String
+  turn : String
+  clock : String
+  to_chunk_ms : Int32?
+  buffering_ms : Int32?
+  response_ms : Int32?
+  to_cancel_ms : Int32?
+  drain_ms : Int32?
+  tail_ms : Int32?
+  duplicates : Int32
+  findings : Array[String]
+}
+
+// Type aliases
+
+// Traits

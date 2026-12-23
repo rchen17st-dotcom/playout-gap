@@ -1,0 +1,148 @@
+///|
+/// Session and turn together identify the response being monitored.
+/// Clock names must refer to one monotonic time base, in milliseconds.
+#derive(Eq, ToJson)
+pub(all) struct Event {
+  session : String
+  turn : String
+  clock : String
+  kind : String
+  ms : Int32
+}
+
+///|
+/// Unobserved or unreliable intervals remain absent. A measured zero is valid.
+#derive(Eq, ToJson)
+pub(all) struct Measurement {
+  session : String
+  turn : String
+  clock : String
+  to_chunk_ms : Int32?
+  buffering_ms : Int32?
+  response_ms : Int32?
+  to_cancel_ms : Int32?
+  drain_ms : Int32?
+  tail_ms : Int32?
+  duplicates : Int32
+  findings : Array[String]
+}
+
+///|
+fn interval(times : Map[String, Int32], a : String, b : String) -> Int32? {
+  match (times.get(a), times.get(b)) {
+    (Some(t0), Some(t1)) if t0 <= t1 => Some(t1 - t0)
+    _ => None
+  }
+}
+
+///|
+fn is_after(times : Map[String, Int32], a : String, b : String) -> Bool {
+  match (times.get(a), times.get(b)) {
+    (Some(t0), Some(t1)) => t0 > t1
+    _ => false
+  }
+}
+
+///|
+fn valid_kind(kind : String) -> Bool {
+  match kind {
+    "user_end"
+    | "first_chunk"
+    | "play_start"
+    | "interrupt"
+    | "cancel"
+    | "play_stop" => true
+    _ => false
+  }
+}
+
+///|
+/// Inspect the first render boundary and final stop for one response.
+/// Accept packets in any order. A conflicting observation is ambiguous.
+pub fn measure(events : Array[Event]) -> Measurement raise Failure {
+  guard events.get(0) is Some(first) else { fail("empty turn") }
+  let times : Map[String, Int32] = Map([])
+  let mut duplicates = 0
+  for e in events {
+    guard e.session == first.session && e.turn == first.turn else {
+      fail("mixed response keys")
+    }
+    guard e.clock == first.clock else { fail("incomparable clocks") }
+    guard !e.session.is_empty() && !e.turn.is_empty() && !e.clock.is_empty() else {
+      fail("empty identifier")
+    }
+    guard valid_kind(e.kind) && e.ms >= 0 else { fail("invalid event") }
+    match times.get(e.kind) {
+      Some(t) if t == e.ms => duplicates = duplicates + 1
+      Some(_) => fail("conflicting observations")
+      None => times[e.kind] = e.ms
+    }
+  }
+  // Check causal ordering even when an intermediate event was not recorded.
+  let chain = ["user_end", "first_chunk", "play_start", "play_stop"]
+  let mut last = -1
+  for kind in chain {
+    if times.get(kind) is Some(t) {
+      guard t >= last else { fail("inconsistent playback timing") }
+      last = t
+    }
+  }
+  guard !is_after(times, "user_end", "interrupt") &&
+    !is_after(times, "user_end", "cancel") &&
+    !is_after(times, "interrupt", "cancel") &&
+    !is_after(times, "interrupt", "play_stop") else {
+    fail("inconsistent interruption timing")
+  }
+  let issues : Array[String] = []
+  for kind in ["user_end", "first_chunk", "play_start", "play_stop"] {
+    if !times.contains(kind) {
+      issues.push("missing_" + kind)
+    }
+  }
+  if times.contains("interrupt") && !times.contains("cancel") {
+    issues.push("missing_cancel")
+  }
+  if times.contains("cancel") && !times.contains("interrupt") {
+    issues.push("cancel_without_interrupt")
+  }
+  let late_cancel = is_after(times, "cancel", "play_stop")
+  if late_cancel {
+    issues.push("cancel_after_stop")
+  }
+  let late_start = is_after(times, "play_start", "cancel")
+  let preplay = is_after(times, "play_start", "interrupt")
+  if late_start {
+    issues.push("play_after_cancel")
+  }
+  if preplay {
+    issues.push("interrupt_before_play")
+  }
+  let ordinary = !late_start && !preplay
+  // A stop boundary does not establish that playback was active earlier.
+  let active = times.contains("play_start") && ordinary
+  {
+    session: first.session,
+    turn: first.turn,
+    clock: first.clock,
+    to_chunk_ms: interval(times, "user_end", "first_chunk"),
+    buffering_ms: interval(times, "first_chunk", "play_start"),
+    response_ms: if ordinary {
+      interval(times, "user_end", "play_start")
+    } else {
+      None
+    },
+    to_cancel_ms: interval(times, "interrupt", "cancel"),
+    drain_ms: if active {
+      interval(times, "cancel", "play_stop")
+    } else {
+      None
+    },
+    tail_ms: if active {
+      interval(times, "interrupt", "play_stop")
+    } else {
+      None
+    },
+    duplicates,
+    findings: issues,
+  }
+}
