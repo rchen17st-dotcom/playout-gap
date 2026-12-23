@@ -56,6 +56,8 @@ Import the package as `@gap` and call from a function that can raise `Failure`. 
 
 ## What the timestamps mean
 
+See [the measurement rules](DESIGN.md) for clock origins, partial traces and causal checks.
+
 Each response uses a single session, turn and client clock. Use whole milliseconds from a common local origin in the range 0 to 2,147,483,647. Subtract an origin before exporting long-running clock values. Choose opaque identifiers and avoid contact details.
 
 | Marker | Observed boundary |
@@ -71,7 +73,7 @@ The first chunk and rendering interval can be observed separately. An interrupti
 
 ## Proposed scope
 
-- Accept one JSON object per line with only session, turn, clock, kind and ms. Use opaque identifiers and a monotonic clock local to a single device.
+- Extend the single-response reader to multi-response JSON Lines with session, turn, clock, kind and ms. Use opaque identifiers and a monotonic clock local to a single device.
 - Group by session and response turn even when delivery order changes. Detect different clocks, contradicting observations, missing events and playback after cancellation.
 - Separate response delay, first chunk arrival, buffering, interruption handling and playback stop. Preserve evidence per turn. Report sample sizes and nearest-rank percentiles only for observed intervals.
 - Offer a library and a command-line report that can fail a regression check. Include a reproducible example, tests and a small, offline benchmark.
