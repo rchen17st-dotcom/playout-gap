@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Playout Gap — One response</title>
+<style>
+:root{--ink:#172821;--dim:#50675f;--green:#03694f;--rust:#a33520;--line:#cbd4cc;--paper:#f4f5ee;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(1160px,92vw);margin:auto;padding:18px 0 35px}
+header,.bar,.row,.choice,.ticks,.head{display:flex;align-items:center}
+header,.bar,.head{justify-content:space-between;gap:15px}
+header{border-bottom:1px solid var(--ink);padding:6px 0 17px}
+.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:-.9px}
+.mono,.ticks,code,.value,textarea,table{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.kicker{font:600 11px var(--mono);letter-spacing:1.6px;text-transform:uppercase}
+#privacy{display:inline-flex;gap:9px;align-items:center;font-size:13px;color:var(--dim)}
+#privacy:before{content:'';background:var(--green);width:7px;height:7px;border-radius:50%}
+h1{font-size:clamp(32px,4vw,51px);line-height:1.05;letter-spacing:-.05em;margin:15px 0}
+h2{margin:0;font-size:20px;line-height:1.35;letter-spacing:-.4px}
+p{margin:0} .hint{color:var(--dim);font-size:14px}
+button,.btn{font:inherit;font-size:14px;line-height:1.3;cursor:pointer;background:none;color:var(--ink);border:1px solid #88998e;border-radius:6px;padding:10px 14px}
+button:hover,.btn:hover{background:#e1e9de}
+button:focus-visible,.btn:focus-within,textarea:focus-visible{outline:3px solid #0b765a;outline-offset:3px}
+button[disabled]{opacity:.45;cursor:default}
+button[aria-pressed=true],.primary,.primary:hover{background:var(--ink);color:white;border-color:var(--ink)}
+[hidden]{display:none!important}
+.bar{flex-wrap:wrap;margin:22px 0 21px}
+.choice{gap:6px;flex-wrap:wrap}
+.topline{padding:12px 0 28px}
+#story{color:var(--dim);font-size:17px}
+#story b{color:var(--ink)}
+#story p{margin-top:5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.layout{display:grid;grid-template-columns:1.9fr 1fr;align-items:stretch}
+.chart,.events{padding:25px 26px 18px;min-width:0}
+.events{border-left:1px solid var(--line);background:#fafbf7}
+.axis,.row{display:grid;align-items:center;grid-template-columns:136px minmax(50px,1fr) 84px;gap:10px}
+.axis{color:var(--dim);padding:19px 0 5px;font-size:11px}
+.ticks{justify-content:space-between;white-space:nowrap}
+.row{font-size:14px;border:none;width:100%;padding:0;background:none;text-align:left;border-radius:0;min-height:42px}
+.row .name{padding:2px 0}
+.row .value{text-align:right;font-size:13px}
+.track{position:relative;display:block;height:100%;border-left:1px solid #d8e1da;border-right:1px solid #d8e1da;background:linear-gradient(to right,transparent calc(100% - 1px),#e3ebe5 calc(100% - 1px));background-size:25% 100%}
+.interval{position:absolute;top:calc(50% - 6px);height:12px;background:var(--paint);min-width:2px;border-radius:2px}
+.row[data-focus="true"] .interval{outline:2px solid var(--paint);outline-offset:2px}
+.dot{background:white;min-width:8px;height:8px;border:2px solid var(--paint);border-radius:50%;transform:translateX(-4px);top:calc(50% - 4px)}
+.row:hover,.row[data-focus="true"]{background:#eff4ed}
+.row:hover .name,.row[data-focus="true"] .name{font-weight:650}
+#response,#tail{font-weight:680;color:var(--paint)}
+#timeline{padding-bottom:16px;border-bottom:1px solid var(--line)}
+#readout{display:block;margin-top:16px;min-height:46px;font-size:14px}
+#readout strong{color:var(--green)}
+.gap{border-top:1px dashed var(--line)}
+table{width:100%;font-size:13px;border-collapse:collapse;margin-top:18px}
+th{font-size:11px;color:var(--dim);font-weight:500;text-align:left}
+th,td{padding:9px 0;border-bottom:1px solid #dce4db}
+th:not(:first-child),td:not(:first-child){text-align:right}
+tr[data-selected="true"] td{background:#f9e2ce;color:#852918;font-weight:600}
+td:nth-child(2){overflow-wrap:anywhere}td:first-child,th:first-child{padding-left:5px}
+td:last-child,th:last-child{padding-right:5px}
+#origin{overflow-wrap:anywhere;font:12px/1.8 var(--mono);margin:19px 0 0;color:var(--dim)}
+#findings{list-style:none;padding:0;margin:0}
+#findings li{padding:10px 15px;background:#fff1d9;color:#764411;border-top:1px solid #e6cca0;font-size:14px}
+#edit{margin:0 0 27px;padding:18px}
+textarea{font-size:13px;line-height:1.6;width:100%;min-height:190px;display:block;padding:12px;border:1px solid #86998f;border-radius:5px;margin:15px 0;white-space:pre;resize:vertical;overflow:auto;background:#111f1b;color:#d8f4e2}
+#problem{padding:20px;background:#fff0e9;border-left:4px solid var(--rust);color:var(--rust)}
+footer{padding-top:19px;display:flex;justify-content:space-between;gap:26px;font-size:13px;color:var(--dim)}
+footer p{max-width:650px}
+.buttonset{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media(max-width:965px){.layout{grid-template-columns:1fr}.events{border-left:none;border-top:1px solid var(--line)}.events table{font-size:14px}#readout{min-height:0}}
+@media(max-width:610px){main{padding-top:8px}.bar{align-items:start;margin:15px 0;gap:12px}.topline{padding-top:5px}.chart,.events{padding:17px 12px}.choice button,button,.btn{font-size:13px;padding:9px 10px}.row,.axis{grid-template-columns:97px minmax(0,1fr) 69px;gap:5px}.ticks span:nth-child(even),.units{display:none}.ticks,.axis{font-size:10px}.row{font-size:12px;min-height:41px}.row .value{font-size:12px}#story{font-size:15px}.head{flex-wrap:wrap;gap:8px}footer{flex-direction:column;gap:10px}.kicker{font-size:10px;letter-spacing:1px}.brand{font-size:20px}#privacy{font-size:11px}}
+@media(max-width:410px){.choice{width:100%;display:grid;grid-template-columns:1fr 1fr}.bar .buttonset{width:100%}.bar .buttonset>*{flex:1;text-align:center}.ticks span:not(:first-child):not(:last-child){display:none}.axis,.row{grid-template-columns:86px minmax(0,1fr) 65px}.row .value{font-size:11px}.axis .ticks{gap:2px;overflow:hidden}#privacy{max-width:84px;text-align:right}.brand{gap:8px}}
+@media print{button:not(.row),.btn,.bar,#edit{display:none}.panel{break-inside:avoid}body{print-color-adjust:exact}main{width:100%}.layout{grid-template-columns:1fr}.events{border:0}.row{min-height:31px}}
+</style>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true"><rect width="40" height="34" rx="7" fill="#152d23"/><path d="M6 17h4l3-8 5 17 4-21 4 17 3-5h5" stroke="#a9f9cc" stroke-width="2.3" fill="none" stroke-linejoin="round"/></svg>Playout Gap</div>
+<span id="privacy">Offline inspector</span>
+</header>
+<section class="bar" aria-label="Choose a trace">
+<div class="choice" id="choices"><button data-sample="full">Full reply</button><button data-sample="stop">Missing stop</button><button data-sample="late">Late start</button><button data-sample="zero">Zero tail</button></div>
+<div class="buttonset">
+<button id="editButton" aria-expanded="false" aria-controls="edit">Edit trace</button>
+<label class="btn primary">Open JSONL<input id="file" type="file" accept=".txt,.jsonl,.ndjson,application/x-ndjson,text/plain"></label>
+</div>
+</section>
+<section id="edit" class="panel" hidden>
+<div class="head"><label for="input"><b>One reply, one JSON event per line</b></label><button id="dismiss">Close</button></div>
+<textarea spellcheck="false" autocapitalize="off" autocomplete="off" id="input" aria-describedby="limits"></textarea>
+<div class="head"><p class="hint" id="limits">64 KiB maximum. Use opaque IDs and timestamps only. Leave out names and transcripts.</p><button id="apply" class="primary">Inspect trace</button></div>
+</section>
+<div id="problem" role="alert" hidden></div>
+<article id="output">
+<section class="topline" aria-live="polite">
+<span class="kicker" id="context">Sample trace</span>
+<h1 id="headline"></h1><div id="story"></div>
+</section>
+<section class="panel">
+<div class="layout">
+<div class="chart"><div class="head"><h2>Timing</h2><span class="hint" id="clock">Milliseconds</span></div>
+<div class="axis"><span>Interval</span><div class="ticks" id="scale"></div><span style="text-align:right">Duration</span></div>
+<div id="timeline"></div>
+<div id="readout" aria-live="polite"></div>
+</div>
+<div class="events">
+<div class="head"><h2>Event log</h2><span id="count" class="hint"></span></div>
+<table><thead><tr><th>Marker</th><th>Time (ms)</th><th>Line</th></tr></thead><tbody id="records"></tbody></table>
+<p id="origin"></p>
+</div>
+</div>
+<ul id="findings"></ul>
+</section>
+</article>
+<footer><p>The client reports when audio rendering stops. Timestamps alone cannot establish acoustic silence. Select a timing row to see which events support it.</p><button id="save">Save JSON report</button></footer>
+</main>
+<script type="module">
+import { inspectTrace } from 'data:text/javascript;base64,@ENGINE@';
+const sample = @SAMPLE@;
+@REVIEW@
+</script>
+</html>

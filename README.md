@@ -31,6 +31,14 @@ node --test test/turn.test.mjs
 
 The command reads up to 64 KiB of UTF-8 on standard input. It prints a [report](inspector/README.mbt.md) with timestamps and source lines. A valid partial trace exits 0 with explicit findings. Invalid input exits 2 with a short diagnostic on standard error and no partial report. Keep only opaque identifiers, a marker and a timestamp in each [event](codec/README.mbt.md). No dependencies to install and no network requests.
 
+## Inspect the same trace visually
+
+After the JavaScript build above, run `node web/pack.mjs`. Open `_build/offline/Playout-Gap.html` locally. Its embedded MoonBit reader and sample run offline. There is no server or setup step.
+
+Select **Total tail** to trace the rendered interval back to the interruption and stop lines. **Missing stop** hides the unmeasured duration. **Zero tail** shows a measured 0 ms as a ring. **Late start** shows what happens when a cancelled reply starts playing. **Edit trace** or **Open JSONL** replaces the example with your data. The report includes the supplied identifiers.
+
+To check the packaged reader, run `node --test test/bundle.test.mjs` after packing.
+
 ## Follow a reply while it is playing
 
 Use `Recorder::new()` once per response in a serialized callback or event loop. Call `push` whenever a marker arrives. At most six timestamps are kept, even if transport retries repeat an event thousands of times. The first event binds the recorder to one session, turn and clock. After any failed push, discard it. Catching an error cannot make the remaining prefix look valid.
